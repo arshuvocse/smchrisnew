@@ -61,6 +61,13 @@ public partial class UserSetup_EmpFamilyInformation : System.Web.UI.Page
                         {
                             if (dtSpouse.Rows.Count > 0)
                             {
+                                // many older rows keep the first spouse's DOB only on tblEmpGeneralInfo; show it so a save does not drop it
+                                if (emp.SpouseDateOfBirth.HasValue && string.IsNullOrEmpty(dtSpouse.Rows[0]["SDob"].ToString())
+                                    && dtSpouse.Rows[0]["SName"].ToString() == emp.SpouseName)
+                                {
+                                    dtSpouse.Columns["SDob"].ReadOnly = false;
+                                    dtSpouse.Rows[0]["SDob"] = emp.SpouseDateOfBirth.Value.ToString("dd-MMM-yyyy");
+                                }
                                 ViewState["SpouseTable"] = dtSpouse;
                                 gv_Spouse.DataSource = dtSpouse;
                                 gv_Spouse.DataBind();
@@ -157,7 +164,8 @@ public partial class UserSetup_EmpFamilyInformation : System.Web.UI.Page
         }
         SetPreviousData_Spouse();
         DataRow dr = dt.NewRow();
-        dr["SpouseId"] = hfEditSpouseId.Value;
+        // rows loaded from tblSpouse make SpouseId an int column, which rejects "" for a new spouse
+        dr["SpouseId"] = string.IsNullOrEmpty(hfEditSpouseId.Value) ? (object)DBNull.Value : hfEditSpouseId.Value;
         dr["SName"] = txt_EmpSpouseName.Text.Trim();
         if (ddlEmpSpouseMaxEdu.SelectedIndex > 0)
         {

@@ -520,11 +520,17 @@ IsDone, EmployeeIdForClearance,EmpInfoIdApproval,ApprovalStatus,SetInfo
 
         public void ReportingEmpData(string empinfoid, DataTable aDataTable)
         {
+            ReportingEmpData(empinfoid, aDataTable, new HashSet<string> { (empinfoid ?? "").Trim() });
+        }
+
+        // visited: stops a reporting loop (e.g. an employee set as his own supervisor) from recursing forever
+        private void ReportingEmpData(string empinfoid, DataTable aDataTable, HashSet<string> visited)
+        {
             DataRow dataRow = null;
             DataTable dtdata1 = LoadEmpGenInfo(" AND E.EmpInfoId='" + empinfoid + "' ");
             DataTable dtdata = LoadEmpGenInfo(" AND E.EmpInfoId='" + dtdata1.Rows[0]["ReportingEmpId"].ToString() + "' ");
 
-            if (dtdata.Rows.Count > 0)
+            if (dtdata.Rows.Count > 0 && visited.Add(dtdata.Rows[0]["FromEmpInfoId"].ToString()))
             {
                 dataRow = aDataTable.NewRow();
                 dataRow["EmpInfoId"] = dtdata.Rows[0]["FromEmpInfoId"].ToString();
@@ -533,7 +539,7 @@ IsDone, EmployeeIdForClearance,EmpInfoIdApproval,ApprovalStatus,SetInfo
                 dataRow["DepartmentId"] = dtdata.Rows[0]["DepartmentId"].ToString();
                 aDataTable.Rows.Add(dataRow);
 
-                ReportingEmpData(dtdata.Rows[0]["FromEmpInfoId"].ToString(), aDataTable);
+                ReportingEmpData(dtdata.Rows[0]["FromEmpInfoId"].ToString(), aDataTable, visited);
             }
 
         }

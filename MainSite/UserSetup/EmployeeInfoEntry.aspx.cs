@@ -286,6 +286,28 @@ emp.ProbationEndDate.Value.ToString("dd-MMM-yyyy");
                         empMasterCode.Text = emp.EmpMasterCode;
                         lbl_Mode.Text = "Mode:Update Information";
 
+                        using (DataTable dtSpouse = _commonDataLoad.GetDTEmpSpouseByEmpId(mid))
+                        {
+                            if (dtSpouse.Rows.Count > 0)
+                            {
+                                // many older rows keep the first spouse's DOB only on tblEmpGeneralInfo; show it so a save does not drop it
+                                if (emp.SpouseDateOfBirth.HasValue && string.IsNullOrEmpty(dtSpouse.Rows[0]["SDob"].ToString())
+                                    && dtSpouse.Rows[0]["SName"].ToString() == emp.SpouseName)
+                                {
+                                    dtSpouse.Columns["SDob"].ReadOnly = false;
+                                    dtSpouse.Rows[0]["SDob"] = emp.SpouseDateOfBirth.Value.ToString("dd-MMM-yyyy");
+                                }
+                                ViewState["SpouseTable"] = dtSpouse;
+                                gv_Spouse.DataSource = dtSpouse;
+                                gv_Spouse.DataBind();
+                                // spouses are listed in the grid; the fields above are only for adding/editing one
+                                txt_EmpSpouseName.Text = string.Empty;
+                                ddlEmpSpouseMaxEdu.SelectedValue = null;
+                                ddlEmpSpouseOccupation.SelectedValue = null;
+                                txt_EmpSpouseDOB.Text = string.Empty;
+                            }
+                        }
+
                         using (DataTable dtChildren = _commonDataLoad.GetDTEmpChildrenByEmpId(mid))
                         {
                             if (dtChildren.Rows.Count>0)
@@ -896,17 +918,12 @@ emp.ProbationEndDate.Value.ToString("dd-MMM-yyyy");
                         #endregion
 
                         #region 4. Family Information
-                        emp.SpouseName = string.IsNullOrEmpty(txt_EmpSpouseName.Text) ? null : txt_EmpSpouseName.Text;
-                        emp.SpouseMaxEducation = ddlEmpSpouseMaxEdu.SelectedIndex > 0 ? int.Parse(ddlEmpSpouseMaxEdu.SelectedValue) : (int?)null;
-                        emp.SpouseOccupation = ddlEmpSpouseOccupation.SelectedIndex > 0 ? int.Parse(ddlEmpSpouseOccupation.SelectedValue) : (int?)null;
-                        emp.SpouseDateOfBirth = string.IsNullOrEmpty(txt_EmpSpouseDOB.Text) ? (DateTime?)null : DateTime.Parse(txt_EmpSpouseDOB.Text).Date;
-
                         emp.DateOfMarriage = string.IsNullOrEmpty(txt_EmpMarriageDate.Text) ? (DateTime?)null : DateTime.Parse(txt_EmpMarriageDate.Text).Date;
 
                         emp.IsActive = true;
                         emp.Updateby = _userId;
                         emp.UpdateDate = DateTime.Now;
-                        UpsertFirstSpouse(db, emp);
+                        ApplySpouseGrid(db, emp);
 
                         if (gv_Children.Rows.Count > 0)
                         {
@@ -1482,11 +1499,6 @@ emp.ProbationEndDate.Value.ToString("dd-MMM-yyyy");
                         #endregion
 
                         #region 4. Family Information
-                        emp.SpouseName = string.IsNullOrEmpty(txt_EmpSpouseName.Text) ? null : txt_EmpSpouseName.Text;
-                        emp.SpouseMaxEducation = ddlEmpSpouseMaxEdu.SelectedIndex > 0 ? int.Parse(ddlEmpSpouseMaxEdu.SelectedValue) : (int?)null;
-                        emp.SpouseOccupation = ddlEmpSpouseOccupation.SelectedIndex > 0 ? int.Parse(ddlEmpSpouseOccupation.SelectedValue) : (int?)null;
-                        emp.SpouseDateOfBirth = string.IsNullOrEmpty(txt_EmpSpouseDOB.Text) ? (DateTime?)null : DateTime.Parse(txt_EmpSpouseDOB.Text).Date;
-
                         emp.DateOfMarriage = string.IsNullOrEmpty(txt_EmpMarriageDate.Text) ? (DateTime?)null : DateTime.Parse(txt_EmpMarriageDate.Text).Date;
 
                         emp.IsActive = true;
@@ -1495,7 +1507,8 @@ emp.ProbationEndDate.Value.ToString("dd-MMM-yyyy");
                         emp.EntryDate = DateTime.Now;
                         db.tblEmpGeneralInfoes.Add(emp);
                         db.SaveChanges();
-                        UpsertFirstSpouse(db, emp);
+                        // needs the new EmpInfoId; the first spouse it mirrors onto emp is saved by the SaveChanges further down
+                        ApplySpouseGrid(db, emp);
                         //emp.EmpMasterCode = "EM" + (1000+emp.EmpInfoId);
                         if (gv_Children.Rows.Count > 0)
                         {
@@ -1898,24 +1911,156 @@ emp.ProbationEndDate.Value.ToString("dd-MMM-yyyy");
         return true;
     }
 
-    // Keeps tblSpouse (SNo '01') in step with the single spouse fields on this page; the full list
-    // is edited on EmpFamilyInformation.aspx. tblSpouse is not in the EF model, so parameterized SQL.
-    private void UpsertFirstSpouse(HRIS_SMCEntities db, tblEmpGeneralInfo emp)
+    #region Spouse grid (tblSpouse) - same as EmpFamilyInformation.aspx
+
+    protected void btnAddSpouse_OnClick(object sender, EventArgs e)
     {
-        if (string.IsNullOrEmpty(emp.SpouseName))
+        if (string.IsNullOrEmpty(txt_EmpSpouseName.Text.Trim()))
         {
-            db.Database.ExecuteSqlCommand("UPDATE dbo.tblSpouse SET IsActive=0, UpdateDate=GETDATE() WHERE EmpInfoId={0} AND SNo='01'", emp.EmpInfoId);
+            AlertMessageBoxShow("Spouse Name is required.");
             return;
         }
-        object dob = emp.SpouseDateOfBirth.HasValue ? (object)emp.SpouseDateOfBirth.Value : DBNull.Value;
-        object edu = emp.SpouseMaxEducation.HasValue ? (object)emp.SpouseMaxEducation.Value : DBNull.Value;
-        object occ = emp.SpouseOccupation.HasValue ? (object)emp.SpouseOccupation.Value : DBNull.Value;
-        db.Database.ExecuteSqlCommand(@"IF EXISTS (SELECT 1 FROM dbo.tblSpouse WHERE EmpInfoId={0} AND SNo='01')
-    UPDATE dbo.tblSpouse SET SName={1}, SDob={2}, SpouseMaxEducation={3}, SpouseOccupation={4}, IsActive=1, UpdateDate=GETDATE() WHERE EmpInfoId={0} AND SNo='01'
-ELSE
-    INSERT INTO dbo.tblSpouse (EmpInfoId, SNo, SName, SDob, SpouseMaxEducation, SpouseOccupation, IsActive, EntryDate) VALUES ({0}, '01', {1}, {2}, {3}, {4}, 1, GETDATE())",
-            emp.EmpInfoId, emp.SpouseName, dob, edu, occ);
+        DataTable dt = ViewState["SpouseTable"] as DataTable;
+        if (dt == null)
+        {
+            dt = new DataTable();
+            dt.Columns.Add(new DataColumn("SpouseId", typeof(string)));
+            dt.Columns.Add(new DataColumn("SName", typeof(string)));
+            dt.Columns.Add(new DataColumn("SpouseMaxEducation", typeof(string)));
+            dt.Columns.Add(new DataColumn("SpouseMaxEducationName", typeof(string)));
+            dt.Columns.Add(new DataColumn("SpouseOccupation", typeof(string)));
+            dt.Columns.Add(new DataColumn("SpouseOccupationName", typeof(string)));
+            dt.Columns.Add(new DataColumn("SDob", typeof(string)));
+        }
+        SetPreviousData_Spouse();
+        DataRow dr = dt.NewRow();
+        // rows loaded from tblSpouse make SpouseId an int column, which rejects "" for a new spouse
+        dr["SpouseId"] = string.IsNullOrEmpty(hfEditSpouseId.Value) ? (object)DBNull.Value : hfEditSpouseId.Value;
+        dr["SName"] = txt_EmpSpouseName.Text.Trim();
+        if (ddlEmpSpouseMaxEdu.SelectedIndex > 0)
+        {
+            dr["SpouseMaxEducation"] = ddlEmpSpouseMaxEdu.SelectedValue;
+            dr["SpouseMaxEducationName"] = ddlEmpSpouseMaxEdu.SelectedItem.Text;
+        }
+        if (ddlEmpSpouseOccupation.SelectedIndex > 0)
+        {
+            dr["SpouseOccupation"] = ddlEmpSpouseOccupation.SelectedValue;
+            dr["SpouseOccupationName"] = ddlEmpSpouseOccupation.SelectedItem.Text;
+        }
+        dr["SDob"] = txt_EmpSpouseDOB.Text;
+        dt.Rows.Add(dr);
+        ViewState["SpouseTable"] = dt;
+        gv_Spouse.DataSource = dt;
+        gv_Spouse.DataBind();
+
+        hfEditSpouseId.Value = string.Empty;
+        txt_EmpSpouseName.Text = string.Empty;
+        ddlEmpSpouseMaxEdu.SelectedValue = null;
+        ddlEmpSpouseOccupation.SelectedValue = null;
+        txt_EmpSpouseDOB.Text = string.Empty;
     }
+
+    protected void lb_EditSpouse_OnClick(object sender, EventArgs e)
+    {
+        GridViewRow row = (GridViewRow)((LinkButton)sender).NamingContainer;
+        hfEditSpouseId.Value = ((HiddenField)row.FindControl("hfSpouseId")).Value;
+        txt_EmpSpouseName.Text = ((Label)row.FindControl("lbl_SpouseName")).Text;
+        string edu = ((HiddenField)row.FindControl("hfSpouseMaxEdu")).Value;
+        ddlEmpSpouseMaxEdu.SelectedValue = string.IsNullOrEmpty(edu) ? "-1" : edu;
+        string occ = ((HiddenField)row.FindControl("hfSpouseOccupation")).Value;
+        ddlEmpSpouseOccupation.SelectedValue = string.IsNullOrEmpty(occ) ? "-1" : occ;
+        txt_EmpSpouseDOB.Text = ((Label)row.FindControl("lbl_SpouseDOB")).Text;
+        RemoveSpouseRow(row.RowIndex);
+    }
+
+    protected void lb_RemoveSpouse_OnClick(object sender, EventArgs e)
+    {
+        RemoveSpouseRow(((GridViewRow)((LinkButton)sender).NamingContainer).RowIndex);
+    }
+
+    private void RemoveSpouseRow(int rowIndex)
+    {
+        SetPreviousData_Spouse();
+        DataTable dt = ViewState["SpouseTable"] as DataTable;
+        if (dt == null) return;
+        dt.Rows.RemoveAt(rowIndex);
+        ViewState["SpouseTable"] = dt.Rows.Count > 0 ? dt : null;
+        gv_Spouse.DataSource = dt.Rows.Count > 0 ? dt : null;
+        gv_Spouse.DataBind();
+    }
+
+    private void SetPreviousData_Spouse()
+    {
+        DataTable dt = ViewState["SpouseTable"] as DataTable;
+        if (dt == null) return;
+        for (int i = 0; i < dt.Rows.Count && i < gv_Spouse.Rows.Count; i++)
+        {
+            GridViewRow row = gv_Spouse.Rows[i];
+            ((HiddenField)row.FindControl("hfSpouseId")).Value = dt.Rows[i]["SpouseId"].ToString();
+            ((Label)row.FindControl("lbl_SpouseName")).Text = dt.Rows[i]["SName"].ToString();
+            ((Label)row.FindControl("lbl_SpouseMaxEdu")).Text = dt.Rows[i]["SpouseMaxEducationName"].ToString();
+            ((HiddenField)row.FindControl("hfSpouseMaxEdu")).Value = dt.Rows[i]["SpouseMaxEducation"].ToString();
+            ((Label)row.FindControl("lbl_SpouseOccupation")).Text = dt.Rows[i]["SpouseOccupationName"].ToString();
+            ((HiddenField)row.FindControl("hfSpouseOccupation")).Value = dt.Rows[i]["SpouseOccupation"].ToString();
+            ((Label)row.FindControl("lbl_SpouseDOB")).Text = dt.Rows[i]["SDob"].ToString();
+        }
+    }
+
+    // tblSpouse is not in the EF model, so it is written with parameterized SQL on the same context.
+    // The first grid row is mirrored to the single spouse columns on tblEmpGeneralInfo because
+    // reports and the profile still read them.
+    private void ApplySpouseGrid(HRIS_SMCEntities db, tblEmpGeneralInfo emp)
+    {
+        // a spouse typed in the fields but not yet added with "Add Spouse" is saved too
+        if (!string.IsNullOrEmpty(txt_EmpSpouseName.Text.Trim()))
+            btnAddSpouse_OnClick(null, EventArgs.Empty);
+
+        db.Database.ExecuteSqlCommand("UPDATE dbo.tblSpouse SET IsActive=0, UpdateDate=GETDATE() WHERE EmpInfoId={0}", emp.EmpInfoId);
+        emp.SpouseName = null;
+        emp.SpouseMaxEducation = null;
+        emp.SpouseOccupation = null;
+        emp.SpouseDateOfBirth = null;
+        for (int i = 0; i < gv_Spouse.Rows.Count; i++)
+        {
+            GridViewRow row = gv_Spouse.Rows[i];
+            string spouseId = ((HiddenField)row.FindControl("hfSpouseId")).Value;
+            string name = ((Label)row.FindControl("lbl_SpouseName")).Text;
+            string edu = ((HiddenField)row.FindControl("hfSpouseMaxEdu")).Value;
+            string occ = ((HiddenField)row.FindControl("hfSpouseOccupation")).Value;
+            string dob = ((Label)row.FindControl("lbl_SpouseDOB")).Text;
+            if (string.IsNullOrEmpty(name)) continue;
+            int? eduId = string.IsNullOrEmpty(edu) ? (int?)null : int.Parse(edu);
+            int? occId = string.IsNullOrEmpty(occ) ? (int?)null : int.Parse(occ);
+            DateTime? dobDate = string.IsNullOrEmpty(dob) ? (DateTime?)null : DateTime.Parse(dob).Date;
+            object eduVal = eduId.HasValue ? (object)eduId.Value : DBNull.Value;
+            object occVal = occId.HasValue ? (object)occId.Value : DBNull.Value;
+            object dobVal = dobDate.HasValue ? (object)dobDate.Value : DBNull.Value;
+
+            if (string.IsNullOrEmpty(spouseId))
+            {
+                // next SNo after every row of this employee (inactive too) - UX_tblSpouse_Emp_SNo is unique on (EmpInfoId, SNo)
+                db.Database.ExecuteSqlCommand(@"INSERT INTO dbo.tblSpouse (EmpInfoId, SNo, SName, SDob, SpouseMaxEducation, SpouseOccupation, IsActive, EntryDate)
+SELECT {0}, RIGHT('0' + CAST(ISNULL(MAX(CAST(SNo AS int)), 0) + 1 AS varchar(10)), 2), {1}, {2}, {3}, {4}, 1, GETDATE()
+FROM dbo.tblSpouse WHERE EmpInfoId={0} AND ISNUMERIC(SNo)=1",
+                    emp.EmpInfoId, name, dobVal, eduVal, occVal);
+            }
+            else
+            {
+                db.Database.ExecuteSqlCommand(@"UPDATE dbo.tblSpouse SET SName={1}, SDob={2}, SpouseMaxEducation={3}, SpouseOccupation={4}, IsActive=1, UpdateDate=GETDATE() WHERE SpouseId={0}",
+                    int.Parse(spouseId), name, dobVal, eduVal, occVal);
+            }
+
+            if (emp.SpouseName == null)
+            {
+                emp.SpouseName = name;
+                emp.SpouseMaxEducation = eduId;
+                emp.SpouseOccupation = occId;
+                emp.SpouseDateOfBirth = dobDate;
+            }
+        }
+    }
+
+    #endregion
 
     private void AlertMessageBoxShow(string message)
     {
@@ -3527,17 +3672,12 @@ ELSE
                     #endregion
 
                     #region 4. Family Information
-                    emp.SpouseName = string.IsNullOrEmpty(txt_EmpSpouseName.Text) ? null : txt_EmpSpouseName.Text;
-                    emp.SpouseMaxEducation = ddlEmpSpouseMaxEdu.SelectedIndex > 0 ? int.Parse(ddlEmpSpouseMaxEdu.SelectedValue) : (int?)null;
-                    emp.SpouseOccupation = ddlEmpSpouseOccupation.SelectedIndex > 0 ? int.Parse(ddlEmpSpouseOccupation.SelectedValue) : (int?)null;
-                    emp.SpouseDateOfBirth = string.IsNullOrEmpty(txt_EmpSpouseDOB.Text) ? (DateTime?)null : DateTime.Parse(txt_EmpSpouseDOB.Text).Date;
-
                     emp.DateOfMarriage = string.IsNullOrEmpty(txt_EmpMarriageDate.Text) ? (DateTime?)null : DateTime.Parse(txt_EmpMarriageDate.Text).Date;
 
                     emp.IsActive = true;
                     emp.Updateby = _userId;
                     emp.UpdateDate = DateTime.Now;
-                    UpsertFirstSpouse(db, emp);
+                    ApplySpouseGrid(db, emp);
 
                     if (gv_Children.Rows.Count == 0)
                     {

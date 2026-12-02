@@ -6,6 +6,17 @@
         
 
         
+        /* Approval Path column: numbered steps joined by a line, last step marked as Final Approver */
+        .ap-path { display: block; min-width: 250px; padding: 4px 2px; }
+        .ap-step { display: flex; align-items: flex-start; position: relative; padding-bottom: 12px; }
+        .ap-step:last-child { padding-bottom: 0; }
+        .ap-step:not(:last-child):before { content: ""; position: absolute; left: 10px; top: 22px; bottom: 0; width: 2px; background: #c5d6e4; }
+        .ap-no { flex: 0 0 22px; height: 22px; line-height: 18px; margin-right: 9px; border: 2px solid #1C6EA4; border-radius: 50%; box-sizing: border-box; background: #fff; color: #1C6EA4; font-size: 11px; font-weight: 700; text-align: center; }
+        .ap-body { display: block; flex: 1 1 auto; min-width: 0; }
+        .ap-name { display: block; color: #1f2d3d; font-size: 13px; font-weight: 600; line-height: 1.3; }
+        .ap-meta { display: block; margin-top: 1px; color: #6b7785; font-size: 11.5px; line-height: 1.35; }
+        .ap-final .ap-no { background: #1C6EA4; color: #fff; }
+        .ap-tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 10px; background: #e3f3e8; color: #1b7a36; font-size: 10px; font-weight: 600; line-height: 1.5; vertical-align: 1px; white-space: nowrap; }
     </style>
     
      <script src="https://cdnjs.cloudflare.com/ajax/libs/chosen/1.8.7/chosen.jquery.min.js" integrity="sha512-rMGGF4wg1R73ehtnxXBt5mbUfN9JUJwbk21KMlnLZDJh7BkPmeovBuddZCENJddHYYMkCh9hPFnPmS9sspki8g==" crossorigin="anonymous"></script>
@@ -155,7 +166,7 @@
                                             <asp:TemplateField HeaderText="Approval Path">
                                             <ItemTemplate>
                                                       
-                                                <asp:Label ID="lblEmpAppPath"   runat="server">
+                                                <asp:Label ID="lblEmpAppPath" CssClass="ap-path"  runat="server">
                                                 </asp:Label>
                                             </ItemTemplate>
                                         </asp:TemplateField>

@@ -179,11 +179,17 @@ ON tblt.ReportingEmpId = tblEmpGeneralInfo.EmpInfoId WHERE DepartmentId='"+depar
 
         public void ReportingEmpData(string empinfoid, DataTable aDataTable)
         {
+            ReportingEmpData(empinfoid, aDataTable, new HashSet<string> { (empinfoid ?? "").Trim() });
+        }
+
+        // visited: stops a reporting loop (e.g. an employee set as his own supervisor) from recursing forever
+        private void ReportingEmpData(string empinfoid, DataTable aDataTable, HashSet<string> visited)
+        {
             DataRow dataRow = null;
             DataTable dtdata1 = LoadEmpGenInfo(" AND E.EmpInfoId='" + empinfoid + "' ");
             DataTable dtdata = LoadEmpGenInfo(" AND E.EmpInfoId='" + dtdata1.Rows[0]["ReportingEmpId"].ToString() + "' ");
             
-            if (dtdata.Rows.Count>0)
+            if (dtdata.Rows.Count>0 && visited.Add(dtdata.Rows[0]["FromEmpInfoId"].ToString()))
             {
                 dataRow = aDataTable.NewRow();
                 dataRow["EmpInfoId"] = dtdata.Rows[0]["FromEmpInfoId"].ToString();
@@ -191,7 +197,7 @@ ON tblt.ReportingEmpId = tblEmpGeneralInfo.EmpInfoId WHERE DepartmentId='"+depar
                 dataRow["EmpMasterCode"] = dtdata.Rows[0]["EmpMasterCode"].ToString();
                 aDataTable.Rows.Add(dataRow);
 
-                ReportingEmpData(dtdata.Rows[0]["FromEmpInfoId"].ToString(), aDataTable);
+                ReportingEmpData(dtdata.Rows[0]["FromEmpInfoId"].ToString(), aDataTable, visited);
             }
 
         }
@@ -200,11 +206,17 @@ ON tblt.ReportingEmpId = tblEmpGeneralInfo.EmpInfoId WHERE DepartmentId='"+depar
 
         public void ReportingEmpDataFinalApprover(string empinfoid, DataTable aDataTable, string fAppId)
         {
+            ReportingEmpDataFinalApprover(empinfoid, aDataTable, fAppId, new HashSet<string> { (empinfoid ?? "").Trim() });
+        }
+
+        // visited: same loop guard as ReportingEmpData
+        private void ReportingEmpDataFinalApprover(string empinfoid, DataTable aDataTable, string fAppId, HashSet<string> visited)
+        {
             DataRow dataRow = null;
             DataTable dtdata1 = LoadEmpGenInfoFirEMp(" AND E.EmpInfoId='" + empinfoid + "' ");
             DataTable dtdata = LoadEmpGenInfoFirEMp(" AND E.EmpInfoId='" + dtdata1.Rows[0]["ReportingEmpId"].ToString() + "' ");
             bool cc = false; 
-            if (dtdata.Rows.Count > 0)
+            if (dtdata.Rows.Count > 0 && visited.Add(dtdata.Rows[0]["FromEmpInfoId"].ToString()))
             {
                 if (fAppId == dtdata.Rows[0]["FromEmpInfoId"].ToString())
                 {
@@ -218,7 +230,7 @@ ON tblt.ReportingEmpId = tblEmpGeneralInfo.EmpInfoId WHERE DepartmentId='"+depar
                     dataRow["EmpMasterCode"] = dtdata.Rows[0]["EmpMasterCode"].ToString();
                     aDataTable.Rows.Add(dataRow);
 
-                    ReportingEmpDataFinalApprover(dtdata.Rows[0]["FromEmpInfoId"].ToString(), aDataTable, fAppId);
+                    ReportingEmpDataFinalApprover(dtdata.Rows[0]["FromEmpInfoId"].ToString(), aDataTable, fAppId, visited);
            
                 }
                }

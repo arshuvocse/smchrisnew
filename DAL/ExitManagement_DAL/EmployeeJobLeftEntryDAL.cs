@@ -536,34 +536,7 @@ IS NULL THEN 'Pending' ELSE 'Completed' END) END  AS ExitFormStatus,ActionStatus
     LEFT JOIN dbo.tblEmpGeneralInfo empFor2 ON empFor2.EmpInfoId = dtl2.IsForwardEmpId
     WHERE dtl2.MasterId = EIM.ExitMasterId
     FOR XML PATH(''), TYPE
-).value('.', 'nvarchar(max)'), 1, 2, '') AS EmpNameStatusforAssaignList,    dtlX.empinfoid empinfoidForMain, dtlX.EmpInfoIdApproval,  case when dtlX.IsForward=0 and isnull(dtlX.isForwardBackDone,0)=0 and dtlX.IsForwardEmpId  is not null  then CAST(isnull(DATEDIFF(
-                DAY,
-                   CONVERT(date,dtlX.IsForwardDate)
-                 ,
-                ISNULL(CONVERT(date,dtlX.isForwardBackDoneDate), CONVERT(date,GETDATE()))
-             ) ,0)+1 as nvarchar(max))  else 
-CAST(
-    CASE
-        WHEN dtlX.IsDone = 1
-        THEN isnull(DATEDIFF(
-                DAY,
-                CONVERT(date,EIM.EntryDate),
-                ISNULL(CONVERT(date,clrForm.IsDoneDate), CONVERT(date,GETDATE()))
-             ) ,0)+1
-        WHEN ISNULL(dtlX.IsDone, 0) = 0
-        THEN isnull(DATEDIFF(
-                DAY,
-                CONVERT(date,EIM.EntryDate),
-                CONVERT(date,GETDATE())
-             )  ,0)+1
-        ELSE 0
-    END AS NVARCHAR(MAX)
-)   -isnull(case when dtlX.IsForwardDate is not null and dtlX.isForwardBackDoneDate is not null  then isnull(DATEDIFF(
-                DAY,
-                   CONVERT(date,dtlX.IsForwardDate)
-                 ,
-                 CONVERT(date,dtlX.isForwardBackDoneDate) 
-             ) ,0) end,0) end  PendingDaysInfo,
+).value('.', 'nvarchar(max)'), 1, 2, '') AS EmpNameStatusforAssaignList,    dtlX.empinfoid empinfoidForMain, dtlX.EmpInfoIdApproval,  isnull(DATEDIFF(DAY, CONVERT(date,EIM.EntryDate), CONVERT(date,GETDATE())),0)+1 PendingDaysInfo,
 case when dtlX.IsForward=0 and isnull(dtlX.isForwardBackDone,0)=0 and dtlX.IsForwardEmpId  is not null  then    EmpMain.EmpName +' ('+EmpMain.EmpMasterCode+') ' +' Pending' when dtlX.IsForward=1 and isnull(dtlX.isForwardBackDone,0)=1   then    Empforward.EmpName +' ('+Empforward.EmpMasterCode+') ' + ' Done' when dtlX.EmpInfoIdApproval IS NOT NULL AND dtlX.EmpInfoIdApproval <> '" + currentEmpId + @"' then '[Auto Forward] Forwarded from ' + EmpMain.EmpName +' ('+EmpMain.EmpMasterCode+') Pending' else 'N/A' end Forward,
 Emp.DivisionId,
 EPE.JobLeftDate,

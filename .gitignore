@@ -14,6 +14,9 @@ obj/
 .vscode/
 .claude/
 --sql-server
+.playwright-mcp/
+s1.png
+SQL_Scripts/SAP/Create_WebUser_sap06.sql
 
 # Build, precompiled, logs, and runtime upload artifacts
 PrecompiledWeb/

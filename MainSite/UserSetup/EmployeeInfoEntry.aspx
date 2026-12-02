@@ -1288,6 +1288,58 @@ box-shadow: 0px 10px 13px -7px #000000, 5px 2px 3px 5px rgba(0,0,0,0);  }
                                                                     TargetControlID="txt_EmpMarriageDate" />
                                                             </div>
                                                         </div>
+                                                        <div class="col-3" style="margin-top: 19px;">
+                                                            <div class="form-group">
+                                                                <asp:HiddenField ID="hfEditSpouseId" runat="server" />
+                                                                <asp:Button runat="server" ID="btnAddSpouse" Text="Add Spouse" CssClass="btn btn-outline-success btn-sm" OnClick="btnAddSpouse_OnClick" />
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <div style="overflow: scroll; width: 100%">
+                                                            <asp:GridView ID="gv_Spouse" runat="server" AutoGenerateColumns="false" CssClass="table table-bordered text-center thead-dark">
+                                                                <Columns>
+                                                                    <asp:TemplateField HeaderText="SL#">
+                                                                        <ItemTemplate>
+                                                                            <%#Container.DataItemIndex+1 %>
+                                                                            <asp:HiddenField ID="hfSpouseId" runat="server" Value='<%#Eval("SpouseId") %>' />
+                                                                        </ItemTemplate>
+                                                                    </asp:TemplateField>
+                                                                    <asp:TemplateField HeaderText="Spouse Name">
+                                                                        <ItemTemplate>
+                                                                            <asp:Label ID="lbl_SpouseName" runat="server" Text='<%#Eval("SName") %>'></asp:Label>
+                                                                        </ItemTemplate>
+                                                                    </asp:TemplateField>
+                                                                    <asp:TemplateField HeaderText="Max Education">
+                                                                        <ItemTemplate>
+                                                                            <asp:Label ID="lbl_SpouseMaxEdu" runat="server" Text='<%#Eval("SpouseMaxEducationName") %>'></asp:Label>
+                                                                            <asp:HiddenField runat="server" ID="hfSpouseMaxEdu" Value='<%#Eval("SpouseMaxEducation") %>' />
+                                                                        </ItemTemplate>
+                                                                    </asp:TemplateField>
+                                                                    <asp:TemplateField HeaderText="Occupation">
+                                                                        <ItemTemplate>
+                                                                            <asp:Label ID="lbl_SpouseOccupation" runat="server" Text='<%#Eval("SpouseOccupationName") %>'></asp:Label>
+                                                                            <asp:HiddenField runat="server" ID="hfSpouseOccupation" Value='<%#Eval("SpouseOccupation") %>' />
+                                                                        </ItemTemplate>
+                                                                    </asp:TemplateField>
+                                                                    <asp:TemplateField HeaderText="Spouse DOB">
+                                                                        <ItemTemplate>
+                                                                            <asp:Label ID="lbl_SpouseDOB" runat="server" Text='<%#Eval("SDob") %>'></asp:Label>
+                                                                        </ItemTemplate>
+                                                                    </asp:TemplateField>
+                                                                    <asp:TemplateField HeaderText="Edit">
+                                                                        <ItemTemplate>
+                                                                            <asp:LinkButton ID="lb_EditSpouse" runat="server" OnClick="lb_EditSpouse_OnClick"><img src="../Assets/img/rsz_edit.png" /></asp:LinkButton>
+                                                                        </ItemTemplate>
+                                                                    </asp:TemplateField>
+                                                                    <asp:TemplateField HeaderText="Remove">
+                                                                        <ItemTemplate>
+                                                                            <asp:LinkButton ID="lb_RemoveSpouse" runat="server" OnClick="lb_RemoveSpouse_OnClick"> <img src="../Assets/img/delete.png" /></asp:LinkButton>
+                                                                        </ItemTemplate>
+                                                                    </asp:TemplateField>
+                                                                </Columns>
+                                                            </asp:GridView>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>

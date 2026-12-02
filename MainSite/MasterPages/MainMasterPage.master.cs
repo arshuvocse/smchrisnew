@@ -115,6 +115,14 @@ public partial class MasterPages_MainMasterPage : System.Web.UI.MasterPage
         string text = @"""text""";
         string noIcone = @"no-icon";
 
+        // shortcut: menu cached per session, permission changes show after re-login.
+        string menuCacheKey = "MenuHtml_" + Session["UserId"];
+        if (Session[menuCacheKey] != null)
+        {
+            navigation_default.InnerHtml = Session[menuCacheKey].ToString();
+            return;
+        }
+
         if (Session["UserTypeId"].ToString() == "3" || Session["UserTypeId"].ToString() == "4")
         {
             aDataTableMenu = aDal.MainMenu();
@@ -133,12 +141,8 @@ public partial class MasterPages_MainMasterPage : System.Web.UI.MasterPage
 
             string parantid = "0";
             string menurHtml = "<ul>";
-            DataTable dtdata = MenuData();
+            // Open/active state is set client-side (master page JS), so cached HTML stays page-neutral.
             string id = "";
-            if (dtdata.Rows.Count>0)
-            {
-                id = ParantId(dtdata,dtdata.Rows[0]["ParantId"].ToString()); ;    
-            }
             string[] mainids = id.Split(',');
             int mainidindex = mainids.Length-1;
 
@@ -299,6 +303,7 @@ public partial class MasterPages_MainMasterPage : System.Web.UI.MasterPage
             //menurHtml = menurHtml + @"</ul></nav>";
 
             //////////////////////////////////////////end////////////////////////////////////////
+            Session[menuCacheKey] = menurHtml;
             navigation_default.InnerHtml = menurHtml;
         }
     }

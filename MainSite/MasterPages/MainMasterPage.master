@@ -948,6 +948,180 @@
        window.onpageshow = function (evt) { if (evt.persisted) DisableBackButton() }
        window.onunload = function () { void (0) }
     </script>
+
+    <%-- Theme: glossy sidebar + professional look. Placed last so it overrides the older inline/page styles above. --%>
+    <style type="text/css">
+        :root {
+            --hr-primary: #0F4C75;
+            --hr-primary-dark: #0B2545;
+            --hr-accent: #3BC9DB;
+            --hr-success: #2EAF5A;
+            --hr-danger: #E03131;
+            --hr-surface: #F4F6FA;
+        }
+
+        /* Header */
+        .page__header, .scrollmenu {
+            background: linear-gradient(90deg, var(--hr-primary-dark) 0%, #13315C 55%, var(--hr-primary) 100%) !important;
+            box-shadow: 0 2px 10px rgba(11,37,69,.35);
+        }
+
+        /* Sidebar: glossy gradient */
+        #page-aside, #page-aside .navigation, #page-aside #navigation_default {
+            background: linear-gradient(180deg, var(--hr-primary-dark) 0%, #13315C 45%, var(--hr-primary) 100%) !important;
+        }
+        #page-aside {
+            border-right: 1px solid rgba(59,201,219,.25);
+            box-shadow: 2px 0 14px rgba(11,37,69,.35);
+        }
+        #page-aside::before {
+            content: "";
+            position: absolute; left: 0; top: 0; right: 0; height: 40%;
+            background: linear-gradient(180deg, rgba(255,255,255,.12) 0%, rgba(255,255,255,0) 100%);
+            pointer-events: none; z-index: 1;
+        }
+        #page-aside .scroll { position: relative; z-index: 2; }
+        #page-aside .navigation .user, #page-aside .navigation .user * { color: #E9F1F7 !important; }
+        #page-aside .navigation .text-muted { color: #A9C1D6 !important; }
+        #page-aside .navigation .user { border-bottom: 1px solid rgba(255,255,255,.12) !important; }
+
+        /* Menu: rounded items; the accent bar is an inset shadow so nothing changes width (no jumping) */
+        #navigation_default > ul { padding: 6px 0 24px; }
+        #navigation_default ul li > a {
+            margin: 2px 8px;
+            width: calc(100% - 16px) !important; /* template floats links; give them the full row */
+            text-decoration: none !important;
+            border-radius: 8px;
+            background: transparent !important;
+            color: #D6E2EE !important;
+            font-weight: 500;
+            transition: background-color .18s ease, color .18s ease, box-shadow .18s ease;
+        }
+        #navigation_default ul li > a span { color: inherit !important; text-decoration: none !important; }
+        #navigation_default ul li > a .icon { opacity: .85; }
+        /* Top-level icons sit in a soft tile */
+        #navigation_default > ul > li > a > .icon.fa {
+            font-size: 14px; color: #9FD8E6 !important; opacity: 1;
+            text-shadow: 0 0 8px rgba(59,201,219,.35);
+        }
+        #navigation_default > ul > li.open > a > .icon.fa,
+        #navigation_default > ul > li > a:hover > .icon.fa { color: #fff !important; }
+        #navigation_default ul ul li.openable > a > .icon.fa { font-size: 13px; color: #8FB3CC !important; }
+        #navigation_default ul ul li.openable.open > a > .icon.fa:before { content: "\f115"; } /* folder-open-o */
+        #navigation_default ul li > a:hover {
+            background: rgba(255,255,255,.08) !important;
+            color: #fff !important;
+        }
+        /* Open parent */
+        #navigation_default ul li.open > a {
+            background: rgba(255,255,255,.10) !important;
+            color: #fff !important;
+            box-shadow: inset 3px 0 0 var(--hr-accent);
+        }
+        /* Submenu: indented panel with a guide line */
+        #navigation_default ul ul {
+            background: transparent !important;
+            margin: 2px 0 6px 22px;
+            padding: 2px 0 !important;
+            border-left: 1px solid rgba(255,255,255,.14);
+        }
+        #navigation_default ul ul ul { margin-left: 14px; }
+        /* Collapsed submenus must not leave margins or guide-line stubs */
+        #navigation_default li:not(.open) > ul { margin: 0 !important; padding: 0 !important; border: 0 !important; }
+        #navigation_default ul ul li > a {
+            width: calc(100% - 14px) !important;
+            margin: 1px 8px 1px 6px;
+            font-size: 13px;
+            font-weight: 400;
+            color: #B9CCDD !important;
+        }
+        #navigation_default ul ul li > a .icon { font-size: 12px; opacity: .6; }
+        /* Current page: stays highlighted */
+        #navigation_default ul li.active > a.current {
+            background: linear-gradient(90deg, rgba(59,201,219,.35) 0%, rgba(59,201,219,.12) 100%) !important;
+            color: #fff !important;
+            font-weight: 600;
+            box-shadow: inset 3px 0 0 var(--hr-accent), 0 2px 8px rgba(0,0,0,.18);
+        }
+        #navigation_default ul li.active > a.current .icon { opacity: 1; color: var(--hr-accent) !important; }
+
+        /* Content surface, panels, cards */
+        #page-content { background-color: var(--hr-surface) !important; }
+        .page-heading { background: #fff !important; border-bottom: 1px solid #E3E8EF; }
+        .card, .panel, .block {
+            border-radius: 8px;
+            border: 1px solid #E3E8EF;
+            box-shadow: 0 2px 8px rgba(15,76,117,.08);
+        }
+
+        /* Grids (GridView ids contain "gv") */
+        table[id*="gv"] > tbody > tr > th {
+            background: linear-gradient(180deg, #13315C 0%, var(--hr-primary) 100%) !important;
+            color: #fff !important;
+        }
+        table[id*="gv"] > tbody > tr:not(:first-child):nth-child(odd) { background-color: #F1F5F9 !important; }
+        table[id*="gv"] > tbody > tr:not(:first-child):hover { background-color: #E3F4F8 !important; }
+
+        /* Buttons */
+        .btn { border-radius: 6px; transition: box-shadow .2s ease, transform .1s ease, filter .2s ease; }
+        .btn:hover { filter: brightness(1.07); box-shadow: 0 4px 10px rgba(0,0,0,.15); }
+        .btn:active { transform: translateY(1px); }
+        .btn-primary { background: linear-gradient(180deg, #1C6EA4 0%, var(--hr-primary) 100%) !important; border-color: var(--hr-primary) !important; }
+        .btn-success { background: linear-gradient(180deg, #3CC46C 0%, var(--hr-success) 100%) !important; border-color: var(--hr-success) !important; }
+        .btn-danger { background: linear-gradient(180deg, #F25555 0%, var(--hr-danger) 100%) !important; border-color: var(--hr-danger) !important; }
+
+        /* Inputs */
+        .form-control:focus, input[type="text"]:focus, select:focus, textarea:focus {
+            border-color: var(--hr-accent) !important;
+            box-shadow: 0 0 0 3px rgba(59,201,219,.25) !important;
+            outline: none;
+        }
+
+        /* Toastr to match theme */
+        #toast-container > div { border-radius: 8px; opacity: .97; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+        #toast-container > .toast-success { background-color: var(--hr-success); }
+        #toast-container > .toast-error { background-color: var(--hr-danger); }
+        #toast-container > .toast-warning { background-color: #E8890C; }
+        #toast-container > .toast-info { background-color: var(--hr-primary); }
+    </style>
+
+    <%-- Validation toaster: every alert() on master pages becomes a toastr toast. confirm() is untouched. --%>
+    <script type="text/javascript">
+        (function () {
+            if (typeof toastr === 'undefined') return;
+            toastr.options = { closeButton: true, progressBar: true, positionClass: 'toast-top-right', timeOut: 5000, extendedTimeOut: 2000, preventDuplicates: true };
+
+            function detectType(msg) {
+                var m = (msg || '').toLowerCase();
+                if (m.indexOf('success') > -1 || m.indexOf('saved') > -1 || m.indexOf('updated') > -1) return 'success';
+                if (m.indexOf('error') > -1 || m.indexOf('failed') > -1) return 'error';
+                return 'warning';
+            }
+            var titles = { success: 'Success', error: 'Error', warning: 'Validation', info: 'Information' };
+
+            window.showToast = function (msg, type, title) {
+                type = titles[type] ? type : detectType(msg);
+                toastr[type](String(msg == null ? '' : msg).replace(/\n/g, '<br/>'), title || titles[type]);
+            };
+
+            // Many pages do alert(...) then redirect; keep the message so the next page can still show it.
+            var KEY = 'hrisPendingToast', leaving = false;
+            window.addEventListener('beforeunload', function () { leaving = true; });
+            window.alert = function (msg) {
+                try { sessionStorage.setItem(KEY, String(msg)); } catch (e) { }
+                window.showToast(msg);
+                // Page stayed put: message already shown, so drop it. If a navigation started, keep it for the next page.
+                setTimeout(function () { if (!leaving) { try { sessionStorage.removeItem(KEY); } catch (e) { } } }, 1500);
+            };
+            try {
+                var pending = sessionStorage.getItem(KEY);
+                if (pending !== null) {
+                    sessionStorage.removeItem(KEY);
+                    $(function () { window.showToast(pending); });
+                }
+            } catch (e) { }
+        })();
+    </script>
 </head>
 <body style="position: absolute;">
     <form id="form1" runat="server">
@@ -975,10 +1149,10 @@
              
             <div class="page__content page__content--w-aside-fixed" id="page-content" style="background-color: #F5F5F5">
                 
-                <div class="page-aside invert" id="page-aside" style="background-color: #222C32;">
+                <div class="page-aside invert" id="page-aside">
                     <div class="scroll" style="max-height: 100%">
                        
-                        <div class="navigation" style="background-color: #222C32;">
+                        <div class="navigation">
                             <div class="user user--bordered user--lg user--w-lineunder user--controls">
                                 <img src="../Assets/man-icon.png"><div class="user__name">
                                     <strong>
@@ -1022,7 +1196,7 @@
                         </div>
                         
                                 
-                        <div class="navigation" id="navigation_default" style="background-color: #222C32; margin-top: -25px" runat="server">
+                        <div class="navigation" id="navigation_default" style="margin-top: -25px" runat="server">
                         </div>
                           
                     </div>
@@ -1301,60 +1475,48 @@
 </body>
 
     <script type="text/javascript">
+        // Mark the current page in the sidebar and scroll it into view once.
+        // Replaces the old 1ms setInterval that kept saving/restoring the scroll offset (made the menu jump).
+        // Menu icons: DB gives most modules the same generic icon, so pick a Font Awesome 4.7 icon by module name.
         $(document).ready(function () {
-            debugger;
-            var a = 'aa';
-            var st = sessionStorage.data;
-            if (st != null) {
-                //$("#mCSB_1_container").css(st);
-                $("#mCSB_1_container").attr("style", st);
-            }
-
-
-            setInterval(function () {
-
-                var styl = $("#mCSB_1_container").attr("style");
-                sessionStorage.data = styl;
-            }, 1);
-        });
-       
-</script> <script type="text/javascript">
-
-
-
-        $(document).ready(function () {
-            
-            var a = 'aa';
-            var st = sessionStorage.data;
-            if (st != null) {
-                //$("#mCSB_1_container").css(st);
-                $("#mCSB_1_container").attr("style", st);
-            }
-
-
-            setInterval(function () {
-
-                var styl = $("#mCSB_1_container").attr("style");
-                sessionStorage.data = styl;
-                //$("#mCSB_1_container").css("color", "yellow","!important");
-            }, 1);
-        });
-        $(document).ready(function () {
-            debugger;
-            var url = window.location.pathname,
-    urlRegExp = new RegExp(url.replace(/\/$/, '') + "$");
-            $('ul a').each(function () {
-                if (urlRegExp.test(this.href.replace(/\/$/, ''))) {
-                    //$(this).addClass('activemenu');
-                    //$(this).css({ "border-top": "5px solid red", "background": "#73AD21", "padding": "15px", "color": "white", "width": "80px", "height": "40px" });"text-shadow": "0 0 3px #FF0000, 0 0 5px #0000FF","text-decoration!important": "underline", "border-bottom": "2px solid red", 
-
-                    $(this).css({ "font-style": "italic", "font-weight": "bold", "border-right": "3px solid black" });
-                }
+            var icons = [
+                [/dashboard/i, 'fa-tachometer'], [/user auth/i, 'fa-shield'], [/master setup/i, 'fa-cogs'],
+                [/employee info/i, 'fa-users'], [/manpower/i, 'fa-pie-chart'], [/recruit/i, 'fa-user-plus'],
+                [/kpi|appraisal/i, 'fa-line-chart'], [/training/i, 'fa-graduation-cap'], [/bsc|okr/i, 'fa-bullseye'],
+                [/disciplin/i, 'fa-gavel'], [/separation|seperation/i, 'fa-sign-out'], [/benefit/i, 'fa-gift'],
+                [/report/i, 'fa-bar-chart'], [/lunch/i, 'fa-cutlery'], [/document|das\b/i, 'fa-file-text-o'],
+                [/health/i, 'fa-medkit'], [/skill/i, 'fa-star-half-o'], [/meeting/i, 'fa-calendar'],
+                [/leave/i, 'fa-plane'], [/attendance/i, 'fa-clock-o'], [/payroll|salary/i, 'fa-money']
+            ];
+            $('#navigation_default > ul > li > a').each(function () {
+                var name = $(this).find('.text').text(), cls = 'fa-th-large';
+                for (var i = 0; i < icons.length; i++) { if (icons[i][0].test(name)) { cls = icons[i][1]; break; } }
+                $(this).children('span').first().attr('class', 'icon fa fa-fw ' + cls);
             });
-
-                //// Check filename
-                
-            
+            // Nested groups: folder icon; leaves keep their chevron.
+            $('#navigation_default ul ul li.openable > a').each(function () {
+                $(this).children('span').first().attr('class', 'icon fa fa-fw fa-folder-o');
+            });
         });
-</script>
+
+        $(document).ready(function () {
+            var here = window.location.pathname.toLowerCase();
+            var $cur = $('#navigation_default a').filter(function () {
+                return this.getAttribute('href') !== '#' && this.pathname && this.pathname.toLowerCase() === here;
+            }).first();
+            if (!$cur.length) return;
+
+            $cur.addClass('current').parent('li').addClass('active');
+            $cur.parents('li.openable').addClass('open');
+
+            setTimeout(function () {
+                var $scroll = $('#page-aside .scroll');
+                if ($scroll.hasClass('mCustomScrollbar') && $.fn.mCustomScrollbar) {
+                    // Keep some menu context above the current item instead of pinning it to the top edge.
+                    var y = $cur.offset().top - $scroll.find('.mCSB_container').offset().top - 140;
+                    $scroll.mCustomScrollbar('scrollTo', Math.max(0, y), { scrollInertia: 0, timeout: 0 });
+                }
+            }, 300);
+        });
+    </script>
 </html>

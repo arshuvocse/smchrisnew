@@ -303,6 +303,7 @@ public partial class MenuSetup_SupervisorApprovalEntry : System.Web.UI.Page
                                     //throw;
                                 }
                             }
+                            FillApprovalPath(lblEmpAppPath, loadGridView.DataKeys[i]["FromEmpInfoId"].ToString(), employeeDropDownList);
                         }
                         else
                         {
@@ -346,7 +347,7 @@ public partial class MenuSetup_SupervisorApprovalEntry : System.Web.UI.Page
 
                                             vvvv = vvvv + 1;
 
-                                            lblEmpAppPath.Text = lblEmpAppPath.Text + (vvvv) + ".  " + aDataTable.Rows[j]["EmpName"].ToString() + "<br> <br>";
+                                            lblEmpAppPath.Text = lblEmpAppPath.Text + ApprovalStepHtml(vvvv, aDataTable.Rows[j]["EmpName"].ToString(), employeeDropDownList.SelectedValue == aDataTable.Rows[j]["EmpInfoId"].ToString());
                                             if (employeeDropDownList.SelectedValue == aDataTable.Rows[j]["EmpInfoId"].ToString())
                                             {
                                                 break;
@@ -415,6 +416,7 @@ public partial class MenuSetup_SupervisorApprovalEntry : System.Web.UI.Page
                                 //throw;
                             }
                         }
+                        FillApprovalPath(lblEmpAppPath, loadGridView.DataKeys[i]["FromEmpInfoId"].ToString(), employeeDropDownList);
                     }
                     else
                     {
@@ -458,7 +460,7 @@ public partial class MenuSetup_SupervisorApprovalEntry : System.Web.UI.Page
 
                                     vvvv = vvvv + 1;
                                   
-                                    lblEmpAppPath.Text = lblEmpAppPath.Text + (vvvv) + ".  " + aDataTable.Rows[j]["EmpName"].ToString() + "<br> <br>"; 
+                                    lblEmpAppPath.Text = lblEmpAppPath.Text + ApprovalStepHtml(vvvv, aDataTable.Rows[j]["EmpName"].ToString(), employeeDropDownList.SelectedValue == aDataTable.Rows[j]["EmpInfoId"].ToString()); 
                                     if (employeeDropDownList.SelectedValue == aDataTable.Rows[j]["EmpInfoId"].ToString())
                                     {
                                         break;
@@ -604,6 +606,46 @@ public partial class MenuSetup_SupervisorApprovalEntry : System.Web.UI.Page
         {
             gradeDropDownList.SelectedValue = null;
         }
+    }
+
+    // "No supervisor chain" ticked rows: show reporting chain up to the final approver;
+    // if the final approver is outside the chain, show only the final approver.
+    private void FillApprovalPath(Label lblEmpAppPath, string fromEmpInfoId, DropDownList employeeDropDownList)
+    {
+        if (employeeDropDownList.SelectedValue == "" || employeeDropDownList.SelectedValue == "0")
+        {
+            return;
+        }
+        DataTable aDataTable = new DataTable();
+        aDataTable.Columns.Add("EmpInfoId");
+        aDataTable.Columns.Add("EmpName");
+        aDataTable.Columns.Add("EmpMasterCode");
+        appDal.ReportingEmpData(fromEmpInfoId, aDataTable);
+
+        string path = "";
+        bool found = false;
+        for (int j = 0; j < aDataTable.Rows.Count && !found; j++)
+        {
+            found = employeeDropDownList.SelectedValue == aDataTable.Rows[j]["EmpInfoId"].ToString();
+            path = path + ApprovalStepHtml(j + 1, aDataTable.Rows[j]["EmpName"].ToString(), found);
+        }
+        lblEmpAppPath.Text = found ? path : ApprovalStepHtml(1, employeeDropDownList.SelectedItem.Text, true);
+    }
+
+    // One step of the Approval Path column. empText is "code : name : designation : department".
+    private static string ApprovalStepHtml(int stepNo, string empText, bool isFinal)
+    {
+        string[] parts = empText.Split(new[] { " : " }, StringSplitOptions.None);
+        string name = HttpUtility.HtmlEncode(parts.Length > 1 ? parts[1] : empText);
+        string meta = parts.Length > 1
+            ? HttpUtility.HtmlEncode(parts[0] + (parts.Length > 2 ? " · " + string.Join(" · ", parts, 2, parts.Length - 2) : ""))
+            : "";
+        return "<span class=\"ap-step" + (isFinal ? " ap-final" : "") + "\">"
+             + "<span class=\"ap-no\">" + stepNo + "</span>"
+             + "<span class=\"ap-body\"><span class=\"ap-name\">" + name
+             + (isFinal ? "<span class=\"ap-tag\">Final Approver</span>" : "") + "</span>"
+             + (meta != "" ? "<span class=\"ap-meta\">" + meta + "</span>" : "")
+             + "</span></span>";
     }
 
     protected void chkIsAllEmployee_CheckedChanged(object sender, EventArgs e)

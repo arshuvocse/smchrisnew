@@ -163,7 +163,9 @@ public partial class ExitManagement_UI_EmployeeJobLeftEntryView : System.Web.UI.
 
         if (dataTable != null && dataTable.Rows.Count > 0)
         {
-            loadGridView.DataSource = dataTable;
+            // Sorted here, not in the DAL query: DashBoard.aspx shares that query.
+            dataTable.DefaultView.Sort = "EntryDate DESC";
+            loadGridView.DataSource = dataTable.DefaultView;
             loadGridView.DataBind();
 
             ClearenceFormDal aEmployeeInfoListReportDAL = new ClearenceFormDal();
@@ -410,7 +412,8 @@ public partial class ExitManagement_UI_EmployeeJobLeftEntryView : System.Web.UI.
 
         if (dataTable.Rows.Count > 0)
         {
-            gv_History.DataSource = dataTable;
+            dataTable.DefaultView.Sort = "EntryDate DESC";
+            gv_History.DataSource = dataTable.DefaultView;
             gv_History.DataBind();
 
         }
